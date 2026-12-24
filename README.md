@@ -14,7 +14,7 @@ docker compose up -d
 docker compose logs -f setup
 ```
 
-Clone into your home folder. The first start takes 10 to 15 minutes: wait for `Ready` in the log.
+Clone into your home folder. The first start takes 5 to 15 minutes: wait for `Ready` in the log.
 
 | Open | Address |
 |---|---|
