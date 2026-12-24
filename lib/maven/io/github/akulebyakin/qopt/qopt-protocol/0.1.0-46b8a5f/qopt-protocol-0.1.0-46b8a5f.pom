@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.github.akulebyakin.qopt</groupId>
+    <artifactId>qopt-parent</artifactId>
+    <version>0.1.0-46b8a5f</version>
+  </parent>
+  <artifactId>qopt-protocol</artifactId>
+  <name>qopt-protocol</name>
+  <description>Event contract between the collector and the platform (no dependencies)</description>
+
+  <properties>
+    <!-- library: runs inside target applications or is used by the services; Java 17 (ADR 0020) -->
+    <maven.compiler.release>17</maven.compiler.release>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

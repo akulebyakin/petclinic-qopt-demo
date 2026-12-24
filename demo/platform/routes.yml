@@ -1,0 +1,26 @@
+# One address for the web interface and the API (Traefik file provider)
+http:
+  routers:
+    ingest:
+      rule: PathPrefix(`/api/v1/ingest`)
+      priority: 100
+      service: ingest
+    api:
+      rule: PathPrefix(`/api/`) || PathPrefix(`/oauth2/`) || PathPrefix(`/login/`) || Path(`/logout`)
+      priority: 50
+      service: api
+    web:
+      rule: PathPrefix(`/`)
+      priority: 1
+      service: web
+  services:
+    ingest:
+      loadBalancer:
+        servers: [{ url: "http://qopt-ingest:8080" }]
+    api:
+      loadBalancer:
+        responseForwarding: { flushInterval: "-1ms" }
+        servers: [{ url: "http://qopt-api:8080" }]
+    web:
+      loadBalancer:
+        servers: [{ url: "http://qopt-web:8080" }]

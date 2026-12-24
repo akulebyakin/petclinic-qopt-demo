@@ -1,3 +1,5 @@
+DROP TABLE visit_notes IF EXISTS;
+DROP SEQUENCE IF EXISTS visit_note_seq;
 DROP TABLE vet_specialties IF EXISTS;
 DROP TABLE vets IF EXISTS;
 DROP TABLE specialties IF EXISTS;
@@ -63,3 +65,10 @@ CREATE TABLE visits (
 );
 ALTER TABLE visits ADD CONSTRAINT fk_visits_pets FOREIGN KEY (pet_id) REFERENCES pets (id);
 CREATE INDEX visits_pet_id ON visits (pet_id);
+
+CREATE SEQUENCE visit_note_seq INCREMENT BY 1;
+CREATE TABLE visit_notes (
+  id       BIGINT PRIMARY KEY,
+  visit_id INTEGER,
+  note     VARCHAR(255)
+);

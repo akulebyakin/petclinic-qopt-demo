@@ -1,21 +1,320 @@
+# PetClinic connected to Query Optimizer, everything on this computer:
+#
+#   docker compose up -d
+#   docker compose logs -f setup     # ends with the addresses when everything is ready
+#
+#   PetClinic         http://localhost:8080
+#   Query Optimizer   http://localhost:8088   tester@example.org / petclinic-demo
+#
+# The passwords and keys below are public on purpose: they protect nothing but this local demo, and every port is open
+# to this computer only. Never use this file on a server.
+name: petclinic-qopt
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "2" }
+
+x-platform-build: &platform-build
+  context: demo/platform
+  target: java
+
+x-platform-args: &platform-args
+  QOPT_VERSION: ${QOPT_VERSION:-46b8a5f5d215}
+
+x-health: &health
+  interval: 5s
+  timeout: 5s
+  retries: 60
+  start_period: 180s
+
+x-java-health: &java-health
+  <<: *health
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+
 services:
-  mysql:
-    image: mysql:26.10
-    ports:
-      - "3306:3306"
+  # ------------------------------------------------------------------------------------------------ PetClinic
+  petclinic-db:
+    image: postgres:18.0
+    logging: *logging
+    environment: &petclinic-db
+      POSTGRES_DB: petclinic
+      POSTGRES_USER: petclinic
+      POSTGRES_PASSWORD: petclinic
+    ports: ["127.0.0.1:${PETCLINIC_DB_PORT:-5433}:5432"]
+    volumes: [petclinic-db:/var/lib/postgresql]
+    healthcheck:
+      <<: *health
+      # over TCP: the temporary server of the first start listens on the socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U petclinic -d petclinic"]
+
+  # Creates the tables and fills them with data before PetClinic starts (demo/migrations)
+  petclinic-migrate:
+    image: flyway/flyway:12-alpine
+    logging: *logging
+    command: ["-url=jdbc:postgresql://petclinic-db:5432/petclinic", "-user=petclinic", "-password=petclinic", "migrate"]
+    volumes: ["./demo/migrations:/flyway/sql:ro"]
+    depends_on:
+      petclinic-db: { condition: service_healthy }
+
+  petclinic:
+    image: petclinic-qopt/petclinic
+    build: .
+    logging: *logging
     environment:
-      - MYSQL_ROOT_PASSWORD=
-      - MYSQL_ALLOW_EMPTY_PASSWORD=true
-      - MYSQL_USER=petclinic
-      - MYSQL_PASSWORD=petclinic
-      - MYSQL_DATABASE=petclinic
+      SPRING_PROFILES_ACTIVE: postgres
+      POSTGRES_URL: jdbc:postgresql://petclinic-db:5432/petclinic
+      SPRING_SQL_INIT_MODE: never
+      # the connection to Query Optimizer
+      QOPT_ENABLED: "true"
+      QOPT_COLLECTOR_URL: http://qopt-ingest:8080
+      QOPT_TOKEN: &project-key petclinic-demo-key-000000000000000000000000
+    ports: ["127.0.0.1:${PETCLINIC_PORT:-8080}:8080"]
+    mem_limit: 768m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+    depends_on:
+      petclinic-migrate: { condition: service_completed_successfully }
+      qopt-project: { condition: service_completed_successfully }
+      qopt-ingest: { condition: service_healthy }
+
+  # Opens PetClinic pages, copies its database for the tests of the fixes, runs the first analysis; then exits
+  setup:
+    image: postgres:18.0-alpine
+    logging: *logging
+    entrypoint: ["sh", "/demo/setup.sh"]
+    environment:
+      PETCLINIC_PORT: ${PETCLINIC_PORT:-8080}
+      QOPT_PORT: ${QOPT_PORT:-8088}
     volumes:
-      - "./conf.d:/etc/mysql/conf.d:ro"
-  postgres:
-    image: postgres:19.0
-    ports:
-      - "5432:5432"
+      - ./demo/scripts:/demo:ro
+      - snapshots:/snapshots
+    depends_on:
+      petclinic: { condition: service_healthy }
+      qopt-api: { condition: service_healthy }
+      qopt-worker: { condition: service_healthy }
+      proxy: { condition: service_started }
+
+  # ------------------------------------------------------------------------------------------ Query Optimizer
+  proxy:
+    image: traefik:v3.6.2
+    logging: *logging
+    command:
+      - --entrypoints.web.address=:8088
+      - --providers.file.filename=/routes.yml
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    ports: ["127.0.0.1:${QOPT_PORT:-8088}:8088"]
+    volumes: ["./demo/platform/routes.yml:/routes.yml:ro"]
+    depends_on:
+      qopt-web: { condition: service_started }
+
+  qopt-web:
+    image: petclinic-qopt/qopt-web
+    build:
+      <<: *platform-build
+      target: web
+      args: { <<: *platform-args, MODULE: qopt-web }
+    logging: *logging
     environment:
-      - POSTGRES_PASSWORD=petclinic
-      - POSTGRES_USER=petclinic
-      - POSTGRES_DB=petclinic
+      QOPT_KEYCLOAK_ORIGIN: http://localhost:${KEYCLOAK_PORT:-8180}
+
+  qopt-api:
+    image: petclinic-qopt/qopt-api
+    build:
+      <<: *platform-build
+      args: { <<: *platform-args, MODULE: qopt-api }
+    logging: *logging
+    mem_limit: 768m
+    environment:
+      QOPT_DB_URL: jdbc:postgresql://qopt-db:5432/qopt
+      QOPT_DB_API_PASSWORD: demo-api
+      QOPT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      QOPT_REDIS_HOST: redis
+      QOPT_REDIS_PASSWORD: demo-redis
+      QOPT_OIDC_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8180}/realms/qopt
+      QOPT_KEYCLOAK_URL: http://keycloak:8080
+      QOPT_API_CLIENT_SECRET: demo-api-client
+      QOPT_API_ADMIN_CLIENT_SECRET: demo-api-admin-client
+      QOPT_ADMIN_USER: tester@example.org
+      QOPT_ADMIN_PASSWORD: petclinic-demo
+      QOPT_SCRIPTS_ACCOUNT_EMAIL: tester@example.org
+      QOPT_COLLECTOR_URL: http://qopt-ingest:8080
+      # plain HTTP: Safari drops Secure cookies on localhost
+      QOPT_COOKIE_SECURE: "false"
+      QOPT_SNAPSHOT_DIR: /snapshots
+    volumes: ["snapshots:/snapshots:ro"]
+    healthcheck: *java-health
+    depends_on: &platform-depends
+      qopt-migrate: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  qopt-ingest:
+    image: petclinic-qopt/qopt-ingest
+    build:
+      <<: *platform-build
+      args: { <<: *platform-args, MODULE: qopt-ingest }
+    logging: *logging
+    mem_limit: 512m
+    environment:
+      QOPT_DB_URL: jdbc:postgresql://qopt-db:5432/qopt
+      QOPT_DB_INGEST_PASSWORD: demo-ingest
+      QOPT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      QOPT_REDIS_HOST: redis
+      QOPT_REDIS_PASSWORD: demo-redis
+    healthcheck: *java-health
+    depends_on:
+      qopt-migrate: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # Finds the problems and tests the fixes. Starts a short-lived PostgreSQL container for every test, therefore the
+  # Docker socket and the root user (the only user that may open the socket on every system).
+  qopt-worker:
+    image: petclinic-qopt/qopt-worker
+    build:
+      <<: *platform-build
+      args: { <<: *platform-args, MODULE: qopt-worker }
+    logging: *logging
+    mem_limit: 512m
+    user: "0:0"
+    environment:
+      QOPT_DB_URL: jdbc:postgresql://qopt-db:5432/qopt
+      QOPT_DB_WORKER_PASSWORD: demo-worker
+      QOPT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      QOPT_SNAPSHOT_DIR: /snapshots
+      # execution plans come from the PetClinic database itself, so a new index is seen by the next analysis
+      QOPT_ANALYSIS_JDBC_URL: jdbc:postgresql://petclinic-db:5432/petclinic
+      QOPT_ANALYSIS_USERNAME: petclinic
+      QOPT_ANALYSIS_PASSWORD: petclinic
+      QOPT_ANALYSIS_MIN_INTERVAL: 30s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - snapshots:/snapshots:ro
+    healthcheck: *java-health
+    depends_on:
+      qopt-migrate: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+
+  qopt-migrate:
+    image: petclinic-qopt/qopt-migrate
+    build:
+      <<: *platform-build
+      args: { <<: *platform-args, MODULE: qopt-migrate }
+    logging: *logging
+    environment:
+      QOPT_DB_URL: jdbc:postgresql://qopt-db:5432/qopt
+      QOPT_DB_ADMIN_PASSWORD: demo-admin
+    depends_on:
+      qopt-db: { condition: service_healthy }
+
+  # Registers the project "petclinic" with the access key that PetClinic uses
+  qopt-project:
+    image: postgres:18.0-alpine
+    logging: *logging
+    entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/demo/project.sql"]
+    environment:
+      PGHOST: qopt-db
+      PGDATABASE: qopt
+      PGUSER: qopt_api
+      PGPASSWORD: demo-api
+      PROJECT_KEY: *project-key
+    volumes: ["./demo/scripts:/demo:ro"]
+    depends_on:
+      qopt-migrate: { condition: service_completed_successfully }
+
+  qopt-db:
+    image: postgres:18.0
+    logging: *logging
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: demo-superuser
+      QOPT_DB_ADMIN_PASSWORD: demo-admin
+      QOPT_DB_REPORT_PASSWORD: demo-report
+      QOPT_DB_API_PASSWORD: demo-api
+      QOPT_DB_INGEST_PASSWORD: demo-ingest
+      QOPT_DB_WORKER_PASSWORD: demo-worker
+      QOPT_DB_KEYCLOAK_PASSWORD: demo-keycloak
+    volumes:
+      - qopt-db:/var/lib/postgresql
+      - ./demo/platform/01_roles.sh:/docker-entrypoint-initdb.d/01_roles.sh:ro
+      - ./demo/platform/01_roles.sql:/qopt-sql/01_roles.sql:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d qopt"]
+
+  keycloak:
+    image: keycloak/keycloak:26.8.2
+    logging: *logging
+    mem_limit: 768m
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://qopt-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: demo-keycloak
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: demo-admin
+      QOPT_API_CLIENT_SECRET: demo-api-client
+      QOPT_API_REDIRECT_URI: http://localhost:${QOPT_PORT:-8088}/login/oauth2/code/keycloak
+      QOPT_API_POST_LOGOUT_REDIRECT_URI: http://localhost:${QOPT_PORT:-8088}/
+      QOPT_SCRIPTS_CLIENT_SECRET: demo-scripts-client
+      QOPT_API_ADMIN_CLIENT_SECRET: demo-api-admin-client
+      JAVA_OPTS_KC_HEAP: "-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=25"
+    ports: ["127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"]
+    volumes:
+      - ./demo/platform/realm-qopt.json:/opt/keycloak/data/import/realm-qopt.json:ro
+      - ./demo/platform/themes/qopt:/opt/keycloak/themes/qopt:ro
+    healthcheck:
+      <<: *health
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          IFS= read -r status <&3 && [[ "$$status" == *" 200 "* ]]
+    depends_on:
+      qopt-db: { condition: service_healthy }
+
+  kafka:
+    image: apache/kafka:4.1.1
+    logging: *logging
+    mem_limit: 768m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    volumes: [kafka:/var/lib/kafka/data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9092'"]
+
+  redis:
+    image: redis:8.2.2-alpine
+    logging: *logging
+    command: ["redis-server", "--requirepass", "demo-redis", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "redis-cli -a demo-redis --no-auth-warning ping | grep -q PONG"]
+
+volumes:
+  petclinic-db:
+  qopt-db:
+  kafka:
+  snapshots:

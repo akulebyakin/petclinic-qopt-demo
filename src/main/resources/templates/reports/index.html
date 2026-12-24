@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+
+<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'reports')}">
+
+<body>
+
+  <h2 th:text="#{reports}">Reports</h2>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/pets-per-owner}">
+    <span class="col-4" th:text="'Pets per owner'"></span>
+    <div class="col-4"><input class="form-control" type="number" name="page" value="1" aria-label="Pets per owner" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/owners-by-phone}">
+    <span class="col-4" th:text="'Owners by telephone'"></span>
+    <div class="col-4"><input class="form-control" type="text" name="telephone" value="6085551023" aria-label="Owners by telephone" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/owners-by-name}">
+    <span class="col-4" th:text="'Owners by last name'"></span>
+    <div class="col-4"><input class="form-control" type="text" name="lastName" value="Davis" aria-label="Owners by last name" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/pet-types}">
+    <span class="col-4" th:text="'Pet types'"></span>
+    <div class="col-4"></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/visits}">
+    <span class="col-4" th:text="'All visits'"></span>
+    <div class="col-4"><input class="form-control" type="number" name="page" value="1" aria-label="All visits" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/visits-after}">
+    <span class="col-4" th:text="'Visits after a date'"></span>
+    <div class="col-4"><input class="form-control" type="date" name="from" value="2025-06-01" aria-label="Visits after a date" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="post" th:action="@{/reports/visits/import}">
+    <span class="col-4" th:text="'Plan 20 visits for a pet'"></span>
+    <div class="col-4"><input class="form-control" type="number" name="petId" value="1" aria-label="Plan 20 visits for a pet" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="post" th:action="@{/reports/notes/import}">
+    <span class="col-4" th:text="'Add 20 notes to a visit'"></span>
+    <div class="col-4"><input class="form-control" type="number" name="visitId" value="1" aria-label="Add 20 notes to a visit" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+</body>
+
+</html>

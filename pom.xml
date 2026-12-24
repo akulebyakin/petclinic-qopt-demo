@@ -33,10 +33,26 @@
     <lifecycle-mapping>1.0.0</lifecycle-mapping>
     <maven-checkstyle.version>3.6.0</maven-checkstyle.version>
     <nohttp-checkstyle.version>0.0.11</nohttp-checkstyle.version>
+    <qopt.version>0.1.0-46b8a5f</qopt.version>
     <spring-format.version>0.0.48</spring-format.version>
   </properties>
 
+  <repositories>
+    <repository>
+      <!-- Query Optimizer collector, kept in this repository because it is not on Maven Central -->
+      <id>local-lib</id>
+      <url>file://${project.basedir}/lib/maven</url>
+    </repository>
+  </repositories>
+
   <dependencies>
+    <!-- Sends the SQL statements of the application to Query Optimizer; off unless QOPT_ENABLED=true -->
+    <dependency>
+      <groupId>io.github.akulebyakin.qopt</groupId>
+      <artifactId>qopt-spring-boot4-starter</artifactId>
+      <version>${qopt.version}</version>
+    </dependency>
+
     <!-- Spring and Spring Boot dependencies -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

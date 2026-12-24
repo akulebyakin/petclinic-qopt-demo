@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.github.akulebyakin.qopt</groupId>
+    <artifactId>qopt-parent</artifactId>
+    <version>0.1.0-46b8a5f</version>
+  </parent>
+  <artifactId>qopt-collector-core</artifactId>
+  <name>qopt-collector-core</name>
+  <description>Framework-neutral collector: DataSource proxy listener, masking, code location, queue, sender (ADR 0004, ADR 0008)</description>
+
+  <properties>
+    <!-- library: runs inside target applications or is used by the services; Java 17 (ADR 0020) -->
+    <maven.compiler.release>17</maven.compiler.release>
+    <!-- test only: parses the hand-written JSON in unit tests; never a runtime dependency (ADR 0008) -->
+    <jackson-test.version>2.23.1</jackson-test.version>
+    <!-- ADR 0064: compiled against the JPA API of Spring Boot 3 (also served by Boot 4's 3.2); optional, so the
+         application's own JPA version is used. Hibernate and H2 are test only (versions of the Boot 3.5 BOM). -->
+    <jakarta-persistence.version>3.2.0</jakarta-persistence.version>
+    <hibernate-test.version>6.6.59.Final</hibernate-test.version>
+    <h2-test.version>2.5.252</h2-test.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.akulebyakin.qopt</groupId>
+      <artifactId>qopt-protocol</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>net.ttddyy</groupId>
+      <artifactId>datasource-proxy</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+      <version>${jakarta-persistence.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-core</artifactId>
+      <version>${hibernate-test.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>${h2-test.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson-test.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <!-- collector.properties carries the project version reported as collectorVersion -->
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
+  </build>
+</project>
