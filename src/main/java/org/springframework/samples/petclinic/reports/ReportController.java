@@ -53,13 +53,13 @@ class ReportController {
 	}
 
 	@GetMapping("/reports/owners-by-phone")
-	String ownersByPhone(@RequestParam String telephone, Model model) {
+	String ownersByPhone(@RequestParam(defaultValue = "6085551023") String telephone, Model model) {
 		return show(model,
 				Report.of("Owners by telephone", OWNER_COLUMNS, rows(reports.ownersByTelephone(telephone.strip()))));
 	}
 
 	@GetMapping("/reports/owners-by-name")
-	String ownersByName(@RequestParam String lastName, Model model) {
+	String ownersByName(@RequestParam(defaultValue = "Davis") String lastName, Model model) {
 		return show(model,
 				Report.of("Owners by last name", OWNER_COLUMNS, rows(reports.ownersByName(lastName.strip()))));
 	}
@@ -82,13 +82,15 @@ class ReportController {
 	}
 
 	@GetMapping("/reports/visits-after")
-	String visitsAfter(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, Model model) {
+	String visitsAfter(
+			@RequestParam(defaultValue = "2025-06-01") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			Model model) {
 		return show(model, Report.of("Visits after " + from, VISIT_COLUMNS,
 				visitRows(reports.findByDateAfterOrderByDateAsc(from))));
 	}
 
 	@GetMapping("/reports/invoices")
-	String invoices(@RequestParam int visitId, Model model) {
+	String invoices(@RequestParam(defaultValue = "3") int visitId, Model model) {
 		return show(model, Report.of("Invoices of a visit", List.of("Invoice", "Date", "Amount"),
 				rows(reports.invoices(visitId))));
 	}

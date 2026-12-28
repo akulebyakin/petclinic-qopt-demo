@@ -15,7 +15,7 @@ class InsuranceController {
 	}
 
 	@GetMapping("/insurance")
-	String offer(@RequestParam int petId, Model model) {
+	String offer(@RequestParam(defaultValue = "1") int petId, Model model) {
 		model.addAttribute("offer", insurance.offer(petId));
 		return "insurance/offer";
 	}
