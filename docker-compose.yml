@@ -192,6 +192,10 @@ services:
       QOPT_ANALYSIS_USERNAME: petclinic
       QOPT_ANALYSIS_PASSWORD: petclinic
       QOPT_ANALYSIS_MIN_INTERVAL: 30s
+      # Tests of a fix run in containers beside this one. On a Mac or Windows their ports are not always reachable at
+      # the address of the Docker bridge, which is the default.
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - snapshots:/snapshots:ro
