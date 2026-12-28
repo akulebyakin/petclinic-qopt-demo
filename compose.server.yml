@@ -5,6 +5,9 @@ name: petclinic-live
 
 x-service: &service
   restart: unless-stopped
+  # passes the stop signal on, so that a deployment does not wait for the time limit
+  init: true
+  stop_grace_period: 5s
   logging:
     driver: json-file
     options:
@@ -15,6 +18,7 @@ x-service: &service
 services:
   petclinic-db:
     <<: *service
+    stop_grace_period: 30s
     image: postgres:18.0
     environment:
       POSTGRES_DB: petclinic
@@ -29,6 +33,7 @@ services:
       timeout: 3s
       retries: 12
       start_period: 60s
+      start_interval: 1s
     deploy:
       resources:
         limits:
@@ -84,6 +89,7 @@ services:
       timeout: 5s
       retries: 6
       start_period: 90s
+      start_interval: 2s
     # Reached from outside only through the proxy of the server, which asks for a name and a password.
     labels:
       traefik.enable: "true"
@@ -101,7 +107,7 @@ services:
       resources:
         limits:
           memory: 512M
-          cpus: "1.0"
+          cpus: "2.0"
 
   visitors:
     <<: *service
