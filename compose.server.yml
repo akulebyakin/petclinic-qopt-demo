@@ -1,0 +1,126 @@
+# PetClinic on the server, connected to the public Query Optimizer (project petclinic-live): the application, its
+# database and a client that opens its pages. An application of Coolify; on your own computer use docker-compose.yml.
+# No password is in this file: every ${...:?} is a variable of the Coolify application.
+name: petclinic-live
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "2"
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  petclinic-db:
+    <<: *service
+    image: postgres:18.0
+    environment:
+      POSTGRES_DB: petclinic
+      POSTGRES_USER: petclinic
+      POSTGRES_PASSWORD: ${LIVE_DEMO_DB_PASSWORD:?set LIVE_DEMO_DB_PASSWORD}
+    command: ["-c", "shared_buffers=64MB", "-c", "max_connections=20"]
+    volumes:
+      - petclinic-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U petclinic -d petclinic"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+
+  # Creates the tables and fills them (demo/migrations), then exits
+  petclinic-migrate:
+    <<: *service
+    restart: "no"
+    build: &small
+      context: .
+      dockerfile: demo/server/Dockerfile
+      target: migrate
+    command: ["-connectRetries=10", "migrate"]
+    environment:
+      FLYWAY_URL: jdbc:postgresql://petclinic-db:5432/petclinic
+      FLYWAY_USER: petclinic
+      FLYWAY_PASSWORD: ${LIVE_DEMO_DB_PASSWORD:?set LIVE_DEMO_DB_PASSWORD}
+    depends_on:
+      petclinic-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+
+  petclinic:
+    <<: *service
+    build: .
+    depends_on:
+      petclinic-migrate:
+        condition: service_completed_successfully
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_SQL_INIT_MODE: never
+      # /actuator shows the configuration and memory of the application
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      POSTGRES_URL: jdbc:postgresql://petclinic-db:5432/petclinic
+      POSTGRES_USER: petclinic
+      POSTGRES_PASS: ${LIVE_DEMO_DB_PASSWORD:?set LIVE_DEMO_DB_PASSWORD}
+      QOPT_ENABLED: "true"
+      QOPT_COLLECTOR_URL: ${QOPT_URL:?set QOPT_URL, e.g. https://qopt.example.org}
+      QOPT_TOKEN: ${LIVE_DEMO_PROJECT_KEY:?set LIVE_DEMO_PROJECT_KEY (access key of the project)}
+      QOPT_APP_NAME: petclinic
+      QOPT_SOURCE: application
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+    # Reached from outside only through the proxy of the server, which asks for a name and a password.
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${COOLIFY_RESOURCE_UUID:-petclinic-live_default}
+      traefik.http.routers.petclinic-live.rule: Host(`${PETCLINIC_DOMAIN:?set PETCLINIC_DOMAIN}`)
+      traefik.http.routers.petclinic-live.entrypoints: ${TRAEFIK_ENTRYPOINT:-https}
+      traefik.http.routers.petclinic-live.tls: "true"
+      traefik.http.routers.petclinic-live.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.petclinic-live.middlewares: petclinic-live-auth
+      # user:{SHA}hash; the password itself is kept beside it as PETCLINIC_PASSWORD, which nothing reads
+      traefik.http.middlewares.petclinic-live-auth.basicauth.users: ${PETCLINIC_BASIC_AUTH:?set PETCLINIC_BASIC_AUTH}
+      traefik.http.middlewares.petclinic-live-auth.basicauth.removeheader: "true"
+      traefik.http.services.petclinic-live.loadbalancer.server.port: "8080"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+  visitors:
+    <<: *service
+    build:
+      <<: *small
+      target: visitors
+    depends_on:
+      petclinic:
+        condition: service_healthy
+    environment:
+      PETCLINIC_URL: http://petclinic:8080
+      PAUSE_S: ${LIVE_DEMO_PAUSE_S:-3}
+    read_only: true
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+
+volumes:
+  petclinic-db:

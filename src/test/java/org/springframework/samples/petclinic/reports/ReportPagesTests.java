@@ -27,7 +27,7 @@ class ReportPagesTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "/reports", "/reports/pets-per-owner", "/reports/owners-by-phone?telephone=6085551023",
 			"/reports/owners-by-name?lastName=davis", "/reports/pet-types", "/reports/visits",
-			"/reports/visits-after?from=2009-01-01" })
+			"/reports/visits-after?from=2009-01-01", "/reports/invoices?visitId=1", "/insurance?petId=1" })
 	void opens(String url) throws Exception {
 		mockMvc.perform(get(url)).andExpect(status().isOk());
 	}
