@@ -1,0 +1,30 @@
+name: Clean start check (temporary)
+on:
+  push:
+    branches: [check/clean-start]
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d
+      - name: Wait for Ready
+        run: |
+          for i in $(seq 1 120); do
+            docker compose logs setup | grep -q " Ready" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: Result
+        if: always()
+        run: |
+          docker compose logs setup | tail -30
+          docker compose ps -a --format '{{.Service}} {{.Status}}'
+          curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8088/
+          docker compose exec -T qopt-db psql -U postgres -d qopt \
+            -c "select type,count(*) from problem group by 1 order by 1" -c "select count(*) from problem" \
+            -c "select i.table_name,r.status,v.status,w.verdict from verification_run v join recommendation r on r.id=v.recommendation_id left join index_recommendation i on i.recommendation_id=r.id left join verification_verdict w on w.verification_run_id=v.id"
+          docker compose exec -T qopt-db psql -U postgres -d qopt -c "select version from flyway_schema_history order by installed_rank desc limit 1"
