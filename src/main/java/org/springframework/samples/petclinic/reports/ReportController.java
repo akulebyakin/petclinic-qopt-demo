@@ -66,9 +66,10 @@ class ReportController {
 
 	@GetMapping("/reports/pet-types")
 	String petTypes(Model model) {
-		int count = reports.petTypes().size();
+		List<Object[]> types = reports.petTypes();
+		int count = types.size();
 		List<List<Object>> rows = new ArrayList<>();
-		for (Object[] type : reports.petTypes()) {
+		for (Object[] type : types) {
 			rows.add(List.of(type[0], type[1]));
 		}
 		return show(model, new Report("Pet types", List.of("Id", "Name"), rows, count));
