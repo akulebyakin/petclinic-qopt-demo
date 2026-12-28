@@ -1,0 +1,23 @@
+name: Local demo GitHub check (temporary)
+on:
+  push:
+    branches: [check/local-demo-github]
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up -d --wait qopt-api
+        timeout-minutes: 20
+      - run: docker compose run --rm qopt-project
+      - name: Result
+        run: |
+          token=$(curl -s -d 'grant_type=client_credentials&client_id=qopt-scripts&client_secret=demo-scripts-client' \
+            http://localhost:8180/realms/qopt/protocol/openid-connect/token | jq -r .access_token)
+          docker compose exec -T qopt-api wget -q -O - --header "Authorization: Bearer $token" http://127.0.0.1:8080/api/v1/projects/1/repository | tee r.json
+          jq -e .canBeConnected r.json
+      - if: always()
+        run: docker compose ps -a --format '{{.Service}} {{.Status}}'; docker compose logs qopt-api qopt-secret | tail -40
