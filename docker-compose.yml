@@ -145,13 +145,30 @@ services:
       # plain HTTP: Safari drops Secure cookies on localhost
       QOPT_COOKIE_SECURE: "false"
       QOPT_SNAPSHOT_DIR: /snapshots
-    volumes: ["snapshots:/snapshots:ro"]
+      # every file there is a setting with the name of the file (see qopt-secret)
+      SPRING_CONFIG_IMPORT: "configtree:/secrets/"
+    volumes:
+      - snapshots:/snapshots:ro
+      - secrets:/secrets:ro
     healthcheck: *java-health
     depends_on: &platform-depends
+      qopt-secret: { condition: service_completed_successfully }
       qopt-migrate: { condition: service_completed_successfully }
       kafka: { condition: service_healthy }
       redis: { condition: service_healthy }
       keycloak: { condition: service_healthy }
+
+  # Makes the secret that encrypts a saved GitHub token: once, on this computer, so it is not in this public file
+  qopt-secret:
+    image: postgres:18.0-alpine
+    logging: *logging
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        cd /secrets && { [ -s QOPT_ASSISTANT_SETTINGS_SECRET ] ||
+        head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n' > QOPT_ASSISTANT_SETTINGS_SECRET; }
+    volumes: ["secrets:/secrets"]
 
   qopt-ingest:
     image: petclinic-qopt/qopt-ingest
@@ -324,3 +341,4 @@ volumes:
   qopt-db:
   kafka:
   snapshots:
+  secrets:
