@@ -3,7 +3,8 @@
 [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) connected to
 [Query Optimizer](https://github.com/akulebyakin/bsc-diploma-query-optimizer), with a filled database. One command starts everything.
 
-> **Тестируете Query Optimizer? Начните с [инструкции для тестировщика](https://github.com/akulebyakin/bsc-diploma-query-optimizer/blob/main/docs/ux/usability/tester-guide.md)**: шаги со скриншотами, задания и форма отчёта.
+> **Тестируете Query Optimizer? Начните с [инструкции для тестировщика](https://github.com/akulebyakin/bsc-diploma-query-optimizer/blob/main/docs/ux/usability/tester-guide.md)**: шаги со скриншотами.
+> Задания в [форме](https://docs.google.com/forms/d/e/1FAIpQLSdZfHZ5pdsLtkMYSIiubn1yLA6Yi_H6gjFH5zGmB6OpHqPY_A/viewform).
 
 ## Start
 
