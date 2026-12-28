@@ -3,7 +3,7 @@
   <parent>
     <artifactId>qopt-parent</artifactId>
     <groupId>io.github.akulebyakin.qopt</groupId>
-    <version>0.1.0-0b4bfba</version>
+    <version>0.1.0-2bfdbca</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
   <artifactId>qopt-spring-boot4-starter</artifactId>

@@ -20,7 +20,7 @@ x-platform-build: &platform-build
 
 # The version is a part of the image names as well, so "docker compose up -d" builds the images of a new version by itself
 x-platform-args: &platform-args
-  QOPT_VERSION: ${QOPT_VERSION:-0b4bfbafba27}
+  QOPT_VERSION: ${QOPT_VERSION:-2bfdbca60acd}
 
 x-health: &health
   interval: 5s
@@ -113,7 +113,7 @@ services:
       qopt-web: { condition: service_started }
 
   qopt-web:
-    image: petclinic-qopt/qopt-web:${QOPT_VERSION:-0b4bfbafba27}
+    image: petclinic-qopt/qopt-web:${QOPT_VERSION:-2bfdbca60acd}
     build:
       <<: *platform-build
       target: web
@@ -123,7 +123,7 @@ services:
       QOPT_KEYCLOAK_ORIGIN: http://localhost:${KEYCLOAK_PORT:-8180}
 
   qopt-api:
-    image: petclinic-qopt/qopt-api:${QOPT_VERSION:-0b4bfbafba27}
+    image: petclinic-qopt/qopt-api:${QOPT_VERSION:-2bfdbca60acd}
     build:
       <<: *platform-build
       args: { <<: *platform-args, MODULE: qopt-api }
@@ -172,7 +172,7 @@ services:
     volumes: ["secrets:/secrets"]
 
   qopt-ingest:
-    image: petclinic-qopt/qopt-ingest:${QOPT_VERSION:-0b4bfbafba27}
+    image: petclinic-qopt/qopt-ingest:${QOPT_VERSION:-2bfdbca60acd}
     build:
       <<: *platform-build
       args: { <<: *platform-args, MODULE: qopt-ingest }
@@ -193,7 +193,7 @@ services:
   # Finds the problems and tests the fixes. Starts a short-lived PostgreSQL container for every test, therefore the
   # Docker socket and the root user (the only user that may open the socket on every system).
   qopt-worker:
-    image: petclinic-qopt/qopt-worker:${QOPT_VERSION:-0b4bfbafba27}
+    image: petclinic-qopt/qopt-worker:${QOPT_VERSION:-2bfdbca60acd}
     build:
       <<: *platform-build
       args: { <<: *platform-args, MODULE: qopt-worker }
@@ -223,7 +223,7 @@ services:
       kafka: { condition: service_healthy }
 
   qopt-migrate:
-    image: petclinic-qopt/qopt-migrate:${QOPT_VERSION:-0b4bfbafba27}
+    image: petclinic-qopt/qopt-migrate:${QOPT_VERSION:-2bfdbca60acd}
     build:
       <<: *platform-build
       args: { <<: *platform-args, MODULE: qopt-migrate }
