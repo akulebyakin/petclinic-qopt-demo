@@ -30,6 +30,9 @@ interface ReportRepository extends JpaRepository<ReportVisit, Integer> {
 	@Query(value = "select t.id, t.name from types t order by t.name", nativeQuery = true)
 	List<Object[]> petTypes();
 
+	@Query(value = "select i.id, i.issued_on, i.amount from invoices i where i.visit_id = ?1", nativeQuery = true)
+	List<Object[]> invoices(int visitId);
+
 	Page<ReportVisit> findAllByOrderByIdAsc(Pageable pageable);
 
 	List<ReportVisit> findByDateAfterOrderByDateAsc(LocalDate from);

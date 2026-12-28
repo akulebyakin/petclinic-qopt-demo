@@ -55,10 +55,12 @@ for round in 1 2 3; do
   open "/reports/pet-types"
   for p in 1 10 2000; do open "/reports/visits?page=$p"; done
   for d in 2025-06-01 2025-06-10 2025-06-15; do open "/reports/visits-after?from=$d"; done
+  for v in 3 30000 300000; do open "/reports/invoices?visitId=$v"; done
+  for p in 1 2000; do open "/insurance?petId=$p"; done
   send "/reports/visits/import" "petId=$((100 + round))&count=20"
   send "/reports/notes/import" "visitId=$((100 + round))&count=20"
 done
-sleep 8 # the collector sends every 5 seconds
+sleep 40 # the job that sends reminders runs every 20 seconds, the collector sends every 5
 
 # ----------------------------------------------------------------------------------------------- 4. first analysis
 say "Looking for problems"

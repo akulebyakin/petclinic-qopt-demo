@@ -42,6 +42,18 @@
     <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
   </form>
 
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/reports/invoices}">
+    <span class="col-4" th:text="'Invoices of a visit'"></span>
+    <div class="col-4"><input class="form-control" type="number" name="visitId" value="3" aria-label="Invoices of a visit" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
+  <form class="row mb-3 align-items-center" method="get" th:action="@{/insurance}">
+    <span class="col-4" th:text="'Insurance offer for a pet'"></span>
+    <div class="col-4"><input class="form-control" type="number" name="petId" value="1" aria-label="Insurance offer for a pet" required /></div>
+    <div class="col-4"><button class="btn btn-primary" type="submit" th:text="#{show}">Show</button></div>
+  </form>
+
   <form class="row mb-3 align-items-center" method="post" th:action="@{/reports/visits/import}">
     <span class="col-4" th:text="'Plan 20 visits for a pet'"></span>
     <div class="col-4"><input class="form-control" type="number" name="petId" value="1" aria-label="Plan 20 visits for a pet" required /></div>

@@ -87,6 +87,12 @@ class ReportController {
 				visitRows(reports.findByDateAfterOrderByDateAsc(from))));
 	}
 
+	@GetMapping("/reports/invoices")
+	String invoices(@RequestParam int visitId, Model model) {
+		return show(model, Report.of("Invoices of a visit", List.of("Invoice", "Date", "Amount"),
+				rows(reports.invoices(visitId))));
+	}
+
 	@PostMapping("/reports/visits/import")
 	@Transactional
 	public String importVisits(@RequestParam(defaultValue = "1") int petId,

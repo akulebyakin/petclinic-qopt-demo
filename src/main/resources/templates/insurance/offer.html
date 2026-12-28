@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+
+<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'reports')}">
+
+<body>
+
+  <h2 th:text="'Insurance offer for ' + ${offer.pet}">Insurance offer</h2>
+
+  <table id="offer" class="table table-striped">
+    <tr>
+      <th th:text="'Type'"></th>
+      <td th:text="${offer.type}"></td>
+    </tr>
+    <tr>
+      <th th:text="'Price per month'"></th>
+      <td th:text="${offer.monthlyPrice}"></td>
+    </tr>
+  </table>
+
+  <a class="btn btn-primary" th:href="@{/reports}" th:text="#{reports}">Reports</a>
+
+</body>
+
+</html>

@@ -19,7 +19,7 @@ x-platform-build: &platform-build
   target: java
 
 x-platform-args: &platform-args
-  QOPT_VERSION: ${QOPT_VERSION:-46b8a5f5d215}
+  QOPT_VERSION: ${QOPT_VERSION:-9905a50d4526}
 
 x-health: &health
   interval: 5s
@@ -67,6 +67,8 @@ services:
       # the connection to Query Optimizer
       QOPT_ENABLED: "true"
       QOPT_COLLECTOR_URL: http://qopt-ingest:8080
+      # often enough for the first analysis to see several runs
+      PETCLINIC_REMINDERS_DELAY: 20s
       QOPT_TOKEN: &project-key petclinic-demo-key-000000000000000000000000
     ports: ["127.0.0.1:${PETCLINIC_PORT:-8080}:8080"]
     mem_limit: 768m
