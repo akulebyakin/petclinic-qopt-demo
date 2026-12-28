@@ -19,7 +19,7 @@ x-platform-build: &platform-build
   target: java
 
 x-platform-args: &platform-args
-  QOPT_VERSION: ${QOPT_VERSION:-9905a50d4526}
+  QOPT_VERSION: ${QOPT_VERSION:-eab707769214}
 
 x-health: &health
   interval: 5s
