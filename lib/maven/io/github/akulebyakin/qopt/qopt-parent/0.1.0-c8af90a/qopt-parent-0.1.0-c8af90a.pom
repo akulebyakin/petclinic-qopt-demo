@@ -6,7 +6,7 @@
 
   <groupId>io.github.akulebyakin.qopt</groupId>
   <artifactId>qopt-parent</artifactId>
-  <version>0.1.0-d727e2a</version>
+  <version>0.1.0-c8af90a</version>
   <packaging>pom</packaging>
   <name>qopt-parent</name>
   <description>Detection and replay-verified optimization of inefficient database queries (ADR 0008 module layout)</description>
