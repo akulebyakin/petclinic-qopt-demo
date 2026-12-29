@@ -1,0 +1,1 @@
+ALTER SEQUENCE visit_note_seq INCREMENT BY 1;
