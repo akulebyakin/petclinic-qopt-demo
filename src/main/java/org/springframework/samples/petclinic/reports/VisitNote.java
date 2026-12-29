@@ -16,7 +16,7 @@ public class VisitNote {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "visit_note_seq")
-	@SequenceGenerator(name = "visit_note_seq", sequenceName = "visit_note_seq", allocationSize = 50)
+	@SequenceGenerator(name = "visit_note_seq", sequenceName = "visit_note_seq", allocationSize = 1)
 	private Long id;
 
 	private Integer visitId;

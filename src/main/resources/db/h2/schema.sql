@@ -68,7 +68,7 @@ CREATE TABLE visits (
 ALTER TABLE visits ADD CONSTRAINT fk_visits_pets FOREIGN KEY (pet_id) REFERENCES pets (id);
 CREATE INDEX visits_pet_id ON visits (pet_id);
 
-CREATE SEQUENCE visit_note_seq INCREMENT BY 50;
+CREATE SEQUENCE visit_note_seq INCREMENT BY 1;
 CREATE TABLE visit_notes (
   id       BIGINT PRIMARY KEY,
   visit_id INTEGER,
