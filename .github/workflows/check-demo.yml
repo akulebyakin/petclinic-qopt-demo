@@ -1,0 +1,26 @@
+name: check demo
+on:
+  push:
+    branches: [check/update-qopt-library]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: docker compose up -d
+      - run: timeout 900 docker compose logs -f setup
+      - name: What the platform stored
+        run: |
+          curl -s -o /dev/null -w "oups %{http_code}\n" http://localhost:8080/oups
+          curl -s -o /dev/null -w "owner %{http_code}\n" http://localhost:8080/owners/999999
+          sleep 40
+          docker compose ps -a
+          docker compose exec -T qopt-db psql -U postgres -d qopt -c "SELECT e.name, sum(h.requests) requests, sum(h.outcomes) outcomes, sum(h.failed) failed FROM endpoint_hourly h JOIN endpoint e ON e.id = h.endpoint_id GROUP BY 1 ORDER BY failed DESC, 2 DESC LIMIT 25" -c "SELECT http_status, failed, count(*) FROM request_event GROUP BY 1, 2 ORDER BY 3 DESC" -c "SELECT max(dropped_events) dropped, count(*) batches FROM ingest_batch"
+          docker compose logs petclinic | grep -iE "qopt|collector" | tail -20
+          docker compose logs qopt-ingest | grep -iE '"level":"(WARN|ERROR)"' | tail -10
+      - if: failure()
+        run: docker compose ps -a; docker compose logs --tail 60
