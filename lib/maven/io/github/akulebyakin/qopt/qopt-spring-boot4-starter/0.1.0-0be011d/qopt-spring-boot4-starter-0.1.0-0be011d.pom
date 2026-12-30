@@ -3,7 +3,7 @@
   <parent>
     <artifactId>qopt-parent</artifactId>
     <groupId>io.github.akulebyakin.qopt</groupId>
-    <version>0.1.0-9905a50</version>
+    <version>0.1.0-0be011d</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
   <artifactId>qopt-spring-boot4-starter</artifactId>
@@ -148,17 +148,8 @@
       <groupId>org.springframework.kafka</groupId>
       <artifactId>spring-kafka</artifactId>
       <version>4.2.1</version>
-      <scope>test</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>spring-messaging</artifactId>
-          <groupId>org.springframework</groupId>
-        </exclusion>
-        <exclusion>
-          <artifactId>kafka-clients</artifactId>
-          <groupId>org.apache.kafka</groupId>
-        </exclusion>
-      </exclusions>
+      <scope>compile</scope>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.springframework.amqp</groupId>
@@ -174,10 +165,6 @@
           <artifactId>amqp-client</artifactId>
           <groupId>com.rabbitmq</groupId>
         </exclusion>
-        <exclusion>
-          <artifactId>spring-messaging</artifactId>
-          <groupId>org.springframework</groupId>
-        </exclusion>
       </exclusions>
     </dependency>
     <dependency>
@@ -185,12 +172,6 @@
       <artifactId>spring-jms</artifactId>
       <version>7.1.1</version>
       <scope>test</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>spring-messaging</artifactId>
-          <groupId>org.springframework</groupId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

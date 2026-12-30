@@ -23,6 +23,7 @@ SELECT u.id, r.code FROM user_account u CROSS JOIN role r
 ON CONFLICT DO NOTHING;
 SQL
 project=$(qopt_sql -c "SELECT id FROM project WHERE name = 'petclinic'")
+qopt_sql -c "UPDATE project SET application_url = 'http://localhost:$PETCLINIC_PORT' WHERE id = $project"
 
 # ------------------------------------------------------------------------------ 2. copy of the PetClinic database
 if [ ! -f /snapshots/petclinic.dump ]; then
@@ -83,7 +84,7 @@ test_fix() { # test_fix <table> <column> <endpoint>
     "{\"snapshotId\":$snapshot,\"workloadId\":\"$3|24h\",\"repetitions\":20}" | sed 's/[^{]*{ *"id" *: *\([0-9]*\).*/\1/')
   n=0
   until [ "$(qopt_sql -c "SELECT count(*) FROM verification_run WHERE id = $run AND finished_at IS NOT NULL")" = 1 ]; do
-    n=$((n + 1)); [ "$n" -lt 300 ] || { say "A test is still running: see Verifications"; return 0; }
+    n=$((n + 1)); [ "$n" -lt 300 ] || { say "A test is still running, its result will appear with the fix"; return 0; }
     sleep 3
   done
 }
